@@ -1,0 +1,5 @@
+a145a8081cb8e103c05e9ac209d7089920f7f64562cf35380bcbde4df94e3f6a  Turf-Piepoli-Android.apk
+2bead9d369048ccdfe2302c42cae1265f64417b85d5265b68a4437f8507b13e7  Turf-Piepoli-Windows-x64.exe
+3a16bba611e5cff5d07028bb9cb405411b84cee69aaa9f12d6a1c1cbdc541254  Turf-Piepoli-macOS-Intel.zip
+f6f97d69ab44b10e987e99d458509654235e1f600355448fe108e8f2ee707441  Turf-Piepoli-macOS-arm64.zip
+89bf717aaff78c05dd3cb7d8449515cbe67cf77a580ed08e92cd24cd872a150a  Turf-Piepoli-Codigo-Fuente.zip
