@@ -5,7 +5,7 @@ const store = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } },
   set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} }
 };
-let data = {Today:'', Races:[], Sources:[]};
+let data = {Today:'', Races:[], Sources:[], Documents:[]};
 let loaded = false, offline = false;
 let index = new Map();
 let filters = {track:'', surface:'', distance:'', date:'', state:'', q:''};
@@ -44,6 +44,7 @@ function entityKey(r,h,role) {
 }
 function hydrate(value) {
   data = value;
+  indexCampaigns(data.Races);
   index = new Map();
   for (const r of data.Races) for (const h of entriesFor(r)) {
     const e = {r,h};
@@ -106,7 +107,7 @@ function racePage(id) {
   const rows = entriesFor(r).map(h=>[
     missing(h.Bib),link('ficha',entityKey(r,h,'Horse'),h.Horse),h.Position||missing(h.Status),
     h.Jockey?link('ficha',entityKey(r,h,'Jockey'),h.Jockey):'—',h.Trainer?link('ficha',entityKey(r,h,'Trainer'),h.Trainer):'—',
-    missing(h.Weight),missing(h.BodyWeight),missing(h.Odds),missing(h.Margin)
+    missing(h.Weight),missing(h.BodyWeight),missing(h.Odds),missing(h.Margin),tabulatedForm(r,h)
   ]);
   const analysis = entriesFor(r).filter(isRunner).map(h=>{
     const records = (index.get(entityKey(r,h,'Horse'))?.entries||[]).filter(x=>(x.r.Date<r.Date || (x.r.Date===r.Date && x.r.Track===r.Track && x.r.Number<r.Number)) && isClassified(x)).sort(latestFirst);
@@ -116,8 +117,12 @@ function racePage(id) {
   return '<p>'+link('carreras','','← Carreras')+'</p><h1>'+esc(raceTitle(r))+'</h1><p>'+esc(r.Track)+' · '+formatDay(r.Date)+' · '+esc(status(r))+'</p>' +
     '<div class="grid">'+stat(r.Distance?r.Distance+' m':'—','Distancia')+stat(r.Surface||'—','Superficie')+stat(r.Time||'—','Tiempo oficial')+'</div>'+
     '<p>'+missing(r.Condition)+'</p>'+(r.Prize?'<p><strong>Premios</strong> '+esc(r.Prize)+'</p>':'')+(r.Record?'<p><strong>Récord informado</strong> '+esc(r.Record)+'</p>':'')+
-    '<p>'+external(r.URL,'Fuente oficial')+(r.Document?' · '+external(r.Document,'Resultados oficiales en PDF'):'')+'</p>'+raceReplay(r)+
-    '<h2>Participantes</h2>'+table(['Nº','Caballo','Puesto o estado','Jockey','Entrenador','Kg asignados','Kg caballo','Pagaba','Margen'],rows)+
+    '<p>'+external(r.URL,r.Publisher||'Fuente oficial')+(r.SupplementURL?' · '+external(r.SupplementURL,'Stud Book Argentino'):'')+
+    (r.ResultURL?' · '+external(r.ResultURL,'Resultados del Stud Book'):'')+
+    (r.Document?' · '+external(r.Document,'Resultados oficiales en PDF'):'')+'</p>'+raceReplay(r)+
+    ((data.Documents||[]).some(d=>d.Track===r.Track&&d.Date===r.Date)?'<h2>Documentos de la reunión</h2>'+
+      regionalDocuments(data.Documents.filter(d=>d.Track===r.Track&&d.Date===r.Date)):'')+
+    '<h2>Participantes</h2>'+table(['Nº','Caballo','Puesto o estado','Jockey','Entrenador','Kg asignados','Kg caballo','Pagaba','Margen','Forma y tabuladas'],rows)+
     '<div class="toolbar"><button id="print">Imprimir o guardar como PDF</button></div><h2>Analizador</h2><p class="muted">Usa clasificaciones registradas antes de esta carrera. Coincidencias por distancia y, cuando se informa, por superficie. La muestra depende de la cobertura de cada fuente.</p>'+
     table(['Caballo','Clasificadas','Victorias','Podios','Efectividad','Coincidencias','Últimas 5','Kg asignados'],analysis)+raceNote(r);
 }
@@ -147,7 +152,8 @@ function profile(id) {
   }
   return '<p>'+link('fichas','','← Fichas')+'</p><h1>'+esc(x.name)+'</h1><p>'+esc(roles[x.role])+' · '+esc(x.track)+'</p>'+
     '<div class="toolbar"><button id="favorite">'+(favorite.has(id)?'Quitar de favoritos':'Agregar a favoritos')+'</button>' +
-    '<button id="compare-toggle">'+compareLabel(id)+'</button>'+link('comparar','','Abrir comparador')+'</div>'+
+    '<button id="compare-toggle">'+compareLabel(id)+'</button>'+link('comparar','','Abrir comparador')+
+    (x.role==='Horse'?tabLink(h):'')+'</div>'+
     (compareNotice?'<p class="notice" role="status">'+esc(compareNotice)+'</p>':'')+
     '<div class="grid">'+stat(s.n,'Clasificadas')+stat(s.wins,'Victorias')+stat(s.podiums,'Podios')+stat(percent(s),'Efectividad')+'</div>'+
     (x.role==='Horse'?'<h2>Pedigree</h2><div class="grid">'+stat(h.Sire||'—','Padre')+stat(h.Dam||'—','Madre')+'</div>':'')+
@@ -161,6 +167,8 @@ function sources() {
     table(['Hipódromo','Último intento','Último ciclo completo','Estado'],data.Sources.map(s=>[esc(s.Track),formatStamp(s.Checked),formatStamp(s.Success),esc(s.Message)]))+
     '<h2>Cobertura</h2><div class="grid"><div class="card"><h3>San Isidro</h3><p>Programas, resultados y ascendencia inmediata cuando se publica.</p></div><div class="card"><h3>Palermo</h3><p>Calendario y detalle de las cuatro reuniones recientes con enlace.</p></div><div class="card"><h3>La Plata</h3><p>Programas y clasificaciones contrastadas con el PDF. Si el documento indica «Sin Actualizar», se muestran como pendientes y quedan fuera de la efectividad.</p></div></div>'+
     '<p class="muted">La efectividad usa únicamente posiciones numéricas de resultados oficiales. Las identidades se mantienen por fuente. Los nombres abreviados y completos pueden aparecer en fichas distintas.</p>'+
+    '<h2>Cobertura regional y respaldo de La Plata</h2><p>El Stud Book Argentino aporta programas y clasificaciones regionales y complementa los datos de La Plata cuando coincide la carrera.</p>'+
+    '<h2>Documentos de hipódromos regionales</h2>'+regionalDocuments(data.Documents||[])+
     '<h2>Exportación</h2><div class="toolbar">'+
     '<button id="export">Exportar JSON</button><button id="export-csv">Exportar CSV</button><button id="print">Imprimir o guardar como PDF</button></div>';
 }
@@ -202,7 +210,7 @@ function render() {
     if(a.hash==='#'+section) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
   }
   const pages={carreras:races,carrera:()=>racePage(id),fichas,ficha:()=>profile(id),comparar:comparison,fuentes:sources,
-    personalizacion:customization,herramientas:toolsHome,radar,tiempos:times,padres:sires,ranking,cuaderno:notebook,repeticiones:replayLibrary};
+    personalizacion:customization,herramientas:toolsHome,radar,tiempos:times,padres:sires,ranking,cuaderno:notebook,repeticiones:replayLibrary,tabuladas:()=>tabuladas(id),duplas:teams,intervalos:runIntervals};
   let statusText = offline ? (loaded?'No se pudo consultar la base local. Mostrando la última copia disponible.':'No se pudo consultar la base local y todavía no hay datos en caché.') :
     (data.Races.length?'':'Esperando la primera sincronización oficial…');
   view.innerHTML=(statusText?'<p class="muted" role="status">'+esc(statusText)+'</p>':'')+(pages[page]||home)();
@@ -221,6 +229,8 @@ function render() {
   if(page==='repeticiones') bindReplays();
   if(page==='carrera') bindRaceNote(id);
   bindTool(page);
+  bindNewTools(page);
+  if(page==='tabuladas') bindTabuladas(id);
   const fav=document.querySelector('#favorite'), cmp=document.querySelector('#compare-toggle'), exp=document.querySelector('#export');
   if(fav) fav.onclick=()=>toggle(favorite,id,'tp-favorite');
   if(cmp) cmp.onclick=()=>setComparisonFromProfile(id);

@@ -23,14 +23,18 @@ const lpBase = "https://www.hipodromolaplata.gba.gov.ar"
 
 type Race struct {
 	ID, Track, Date, Name, Hour, Surface, Condition, Status, Time, URL, Document, Prize, Record string
+	Publisher, SupplementURL, ResultURL, Going                                                  string `json:",omitempty"`
 	ReplayID                                                                                    string `json:",omitempty"`
 	Number, Distance                                                                            int
 	Entries                                                                                     []Entry
 }
 type Entry struct {
 	HorseID, Horse, Jockey, Trainer, Stable, Weight, BodyWeight, Age, Sex, Coat, Sire, Dam, Form, Odds, Margin, Status, Bib string
+	RegistryID, CampaignURL, TrailingMargin                                                                                 string     `json:",omitempty"`
+	Recent                                                                                                                  []FormLink `json:",omitempty"`
 	Position                                                                                                                int
 }
+type FormLink struct{ Label, URL string }
 type object = map[string]any
 
 func str(v any) string {

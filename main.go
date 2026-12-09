@@ -8,6 +8,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -30,6 +31,17 @@ CREATE TABLE IF NOT EXISTS entries(
  position INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY(race_id,horse_id)
 );
 CREATE INDEX IF NOT EXISTS entries_horse ON entries(horse_id);
+CREATE TABLE IF NOT EXISTS supplemental_races(
+ race_id TEXT PRIMARY KEY,
+ data TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS regional_documents(
+ url TEXT PRIMARY KEY,
+ track TEXT NOT NULL,
+ date TEXT NOT NULL,
+ title TEXT NOT NULL,
+ kind TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS source_state(
  track TEXT PRIMARY KEY, checked TEXT NOT NULL, success TEXT NOT NULL, message TEXT NOT NULL
 );`
@@ -38,6 +50,9 @@ type store struct{ db *sql.DB }
 
 func stamp() string { return time.Now().UTC().Format(time.RFC3339) }
 func (s store) save(r Race) error {
+	if r.Track == "La Plata" && r.Publisher == registryName {
+		return s.saveRegistryPlata(r)
+	}
 	if r.ID == "" || iso(r.Date) == "" || r.Name == "" || r.URL == "" {
 		return fmt.Errorf("carrera inválida · %s", r.URL)
 	}
@@ -115,13 +130,14 @@ func (s store) save(r Race) error {
 
 type SourceState struct{ Track, Checked, Success, Message string }
 type snapshot struct {
-	Today   string
-	Races   []Race
-	Sources []SourceState
+	Today     string
+	Races     []Race
+	Sources   []SourceState
+	Documents []RegionalDocument
 }
 
 func (s store) snapshot() (snapshot, error) {
-	out := snapshot{Today: day(arDay()), Races: []Race{}, Sources: []SourceState{}}
+	out := snapshot{Today: day(arDay()), Races: []Race{}, Sources: []SourceState{}, Documents: []RegionalDocument{}}
 	byID := map[string]int{}
 	tx, err := s.db.Begin()
 	if err != nil {
@@ -174,6 +190,22 @@ func (s store) snapshot() (snapshot, error) {
 		return out, err
 	}
 	rows.Close()
+	if err = loadSupplements(tx, byID, &out); err != nil {
+		return out, err
+	}
+	sort.SliceStable(out.Races, func(i, j int) bool {
+		a, b := out.Races[i], out.Races[j]
+		if a.Date != b.Date {
+			return a.Date > b.Date
+		}
+		if a.Track != b.Track {
+			return a.Track < b.Track
+		}
+		return a.Number < b.Number
+	})
+	if err = loadDocuments(tx, &out); err != nil {
+		return out, err
+	}
 	rows, err = tx.Query("SELECT track,checked,success,message FROM source_state ORDER BY track")
 	if err != nil {
 		return out, err
@@ -194,7 +226,7 @@ func (s store) syncAll() {
 	for _, source := range []struct {
 		name string
 		run  func(func(Race) error) error
-	}{{"San Isidro", syncSI}, {"Palermo", syncPal}, {"La Plata", syncLP}} {
+	}{{"San Isidro", syncSI}, {"Palermo", syncPal}, {"La Plata", syncLP}, {registryName, syncRegistry}} {
 		workers.Add(1)
 		go func() {
 			defer workers.Done()
@@ -218,6 +250,9 @@ func (s store) syncAll() {
 			}
 		}()
 	}
+	workers.Add(2)
+	go func() { defer workers.Done(); s.syncDocuments("Hipódromo La Punta", puntaDocuments) }()
+	go func() { defer workers.Done(); s.syncDocuments("Hipódromo de Mendoza", mendozaDocuments) }()
 	workers.Wait()
 }
 func (s store) record(track, success, message string) {

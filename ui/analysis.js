@@ -124,7 +124,7 @@ function showCompareDetail() {
   const warn=invalidDates(compareFilters)?'<p class="notice" role="status">La fecha «Desde» debe ser anterior o igual a «Hasta».</p>':'';
   out.innerHTML=message+warn+'<h2>Selección · '+groups.length+'</h2>'+
     table(['Nombre','Fuente','Clasificadas','Victorias','Podios','Efectividad','Puesto medio','Últimas 5',''],groups.map(({id,entity,records,summary:s})=>[
-      entity?link('ficha',id,entity.name):'Ficha pendiente en la base local',
+      entity?link('ficha',id,entity.name)+(entity.role==='Horse'?' · '+tabLink(entity.entries[0].h,'Tabuladas'):''):'Ficha pendiente en la base local',
       esc(entity?.track||'—'),...stats(s),positionText(records),latestPositions(records),
       '<button type="button" data-compare="'+esc(id)+'" aria-label="Quitar '+esc(entity?.name||id)+'">Quitar</button>'
     ]),'Buscá por nombre para agregar fichas.')+
@@ -167,7 +167,9 @@ const toolList=[
   ['tiempos','Tabla de tiempos','Compará marcas oficiales en el mismo hipódromo, superficie y distancia.'],
   ['padres','Estadísticas por padre','Encontrá descendientes y sus resultados en la base local.'],
   ['ranking','Clasificación por condiciones','Ordená caballos, jockeys o entrenadores según una muestra y un contexto comunes.'],
-  ['cuaderno','Cuaderno de carreras','Guardá observaciones junto al programa y recuperalas por texto.']
+  ['cuaderno','Cuaderno de carreras','Guardá observaciones junto al programa y recuperalas por texto.'],
+  ['duplas','Duplas de jockey y entrenador','Encontrá combinaciones y compará sus resultados por pista, distancia y período.'],
+  ['intervalos','Rendimiento entre carreras','Consultá los resultados según los días desde la clasificación anterior registrada.']
 ];
 function toolsHome() {
   return '<h1>Herramientas</h1><div class="feature-grid">'+toolList.map(([page,label,description])=>

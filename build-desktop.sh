@@ -17,7 +17,8 @@ for arch in amd64 arm64; do
   tag=arm64
   if [ "$arch" = amd64 ]; then tag=Intel; fi
   bundle="$temp/$tag/Turf Piepoli.app"
-  mkdir -p "$bundle/Contents/MacOS"
+  mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources"
+  cp packaging/TurfPiepoli.icns "$bundle/Contents/Resources/"
   GOOS=darwin GOARCH="$arch" go build -buildvcs=false -ldflags='-s -w' -o "$bundle/Contents/MacOS/turf-piepoli" .
   cat > "$bundle/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -28,8 +29,9 @@ for arch in amd64 arm64; do
 <key>CFBundleName</key><string>Turf Piepoli</string>
 <key>CFBundleDisplayName</key><string>Turf Piepoli</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.3.0</string>
-<key>CFBundleVersion</key><string>3</string>
+<key>CFBundleIconFile</key><string>TurfPiepoli.icns</string>
+<key>CFBundleShortVersionString</key><string>0.4.0</string>
+<key>CFBundleVersion</key><string>4</string>
 <key>LSMinimumSystemVersion</key><string>12.0</string>
 <key>LSUIElement</key><true/>
 </dict></plist>

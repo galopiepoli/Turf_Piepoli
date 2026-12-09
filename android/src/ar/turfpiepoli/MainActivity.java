@@ -74,7 +74,10 @@ public final class MainActivity extends Activity {
                     case "/app.js":
                     case "/analysis.js":
                     case "/themes.js":
+                    case "/tabuladas.js":
                         return asset(path.substring(1), "text/javascript");
+                    case "/logo.png":
+                        return asset("logo.png", "image/png");
                     case "/style.css":
                         return asset("style.css", "text/css");
                     default:
@@ -106,7 +109,7 @@ public final class MainActivity extends Activity {
 
     private WebResourceResponse asset(String name, String type) {
         try {
-            return new WebResourceResponse(type, "UTF-8", 200, "OK",
+            return new WebResourceResponse(type, type.startsWith("image/") ? null : "UTF-8", 200, "OK",
                 Collections.singletonMap("Content-Security-Policy",
                     "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'"),
                 getAssets().open(name));
@@ -127,7 +130,7 @@ public final class MainActivity extends Activity {
                 @Override
                 public void run() {
                     if (export != null || !("turf-piepoli.csv".equals(filename) || "turf-piepoli.json".equals(filename)
-                        || "turf-comparacion.csv".equals(filename))) return;
+                        || "turf-comparacion.csv".equals(filename) || "turf-tabuladas.csv".equals(filename))) return;
                     export = content.getBytes(StandardCharsets.UTF_8);
                     Intent picker = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                     picker.addCategory(Intent.CATEGORY_OPENABLE);

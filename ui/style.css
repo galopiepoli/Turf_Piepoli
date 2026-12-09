@@ -73,3 +73,8 @@ textarea{font:inherit;border:1px solid var(--line);border-radius:8px;background:
 @media(max-width:345px){.logo small{white-space:normal}}
 @media print{.settings-link,.replay-actions{display:none!important}}
 .theme-preview{margin:14px 0 0;max-width:310px}
+.logo img{display:block;width:52px;height:52px;border-radius:10px}
+@media(max-width:740px){.logo img{width:42px;height:42px}}
+.form-line{display:inline-flex;gap:.35em;flex-wrap:wrap}
+.form-line a{white-space:nowrap}
+#tab-campaign .scroll td:first-child,#tab-campaign .scroll th:first-child{position:sticky;left:0;background:var(--panel);border-right:1px solid var(--line)}
