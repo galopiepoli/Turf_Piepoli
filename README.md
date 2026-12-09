@@ -4,7 +4,9 @@ Cada instalación obtiene los datos oficiales por Internet y conserva su propio 
 
 ## Primeros pasos
 
-El [tutorial escrito](docs/TUTORIAL.md) explica qué archivo descargar y cómo usar las carreras, el comparador, las repeticiones y las herramientas.
+Descargá tu versión de Turf Piepoli para Android, Windows o Mac desde la publicación. [Turf Piepoli 0.3.0](https://github.com/galopiepoli/Turf_Piepoli/releases/tag/v0.3.0)
+
+El [tutorial escrito](docs/TUTORIAL.md) explica la instalación y cómo usar las carreras, el comparador, las repeticiones y las herramientas.
 
 ## Arranque
 

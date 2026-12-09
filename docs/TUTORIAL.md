@@ -4,7 +4,7 @@ Turf Piepoli reúne calendarios, programas, resultados y estadísticas del turf 
 
 ## Descarga e instalación
 
-Descargá desde **Assets** el archivo que corresponda a tu dispositivo.
+Elegí el archivo que corresponda a tu dispositivo en la tabla de descargas de la publicación. [Ver Turf Piepoli 0.3.0](https://github.com/galopiepoli/Turf_Piepoli/releases/tag/v0.3.0)
 
 | Plataforma | Archivo |
 | --- | --- |
