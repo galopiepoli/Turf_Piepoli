@@ -1,0 +1,12 @@
+/dist/
+/preview-data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.apk
+*.idsig
+*.exe
+*.jks
+*.p12
+*.keystore
+.DS_Store
